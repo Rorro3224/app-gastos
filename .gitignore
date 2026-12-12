@@ -1,0 +1,12 @@
+work/
+outputs/
+node_modules/
+.env*
+.clasprc.json
+.clasp.json
+*.xlsx
+*.xlsm
+*.csv
+*.jpg
+*.png
+*.log
