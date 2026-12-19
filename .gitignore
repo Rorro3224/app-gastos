@@ -10,3 +10,9 @@ node_modules/
 *.jpg
 *.png
 *.log
+dist/
+android/
+*.jks
+*.keystore
+*.apk
+*.aab

@@ -1,0 +1,39 @@
+{
+  "name": "app-gastos",
+  "version": "1.0.0",
+  "description": "Bolsillo - registro móvil de gastos",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node tests/test.mjs && node tests/mobile.mjs",
+    "build": "vite build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rorro3224/app-gastos.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Rorro3224/app-gastos/issues"
+  },
+  "homepage": "https://github.com/Rorro3224/app-gastos#readme",
+  "dependencies": {
+    "@capacitor-community/sqlite": "^7.0.3",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@fontsource/manrope": "^5.3.2",
+    "@supabase/supabase-js": "^2.120.1",
+    "lucide": "^1.94.0",
+    "playwright": "^1.66.1",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "overrides": {
+    "tar": "8.1.10"
+  }
+}
