@@ -31,4 +31,14 @@ Las opciones de Paraguay son referencias editables de mobile/model.mjs. Revisarl
 - [MTESS, primer trimestre de 2026](https://www.mtess.gov.py/?p=35774) informa un ingreso medio superior a G. 3.400.000. La app usa esa cifra redondeada.
 - El [boletín de seguridad social del MTESS](https://www.mtess.gov.py/wp-content/uploads/2025/11/documentos_dol/BOLETIN_ESTADISTICO_SEGURIDAD_SOCIAL_2025.pdf#page=18) indica G. 4.264.630 para cotizantes activos del IPS en diciembre de 2024.
 
-Para activar la nube, ejecutar supabase/schema.sql en un proyecto Supabase, habilitar autenticación por correo y configurar las variables de Actions VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY. Recompilar. Nunca incluir la clave de servicio. El modo local y cada cuenta tienen datos independientes. La última escritura prevalece por registro. Validar aislamiento con dos usuarios, recuperación de cuenta, borrado y respaldos antes de distribuir a público. La compilación de prueba no migra Drive ni publica en Play Store.
+### Cuentas de Virum
+
+La APK con cuentas usa el identificador py.appgastos.virum.cloud para convivir con la APK local anterior. Conservá la anterior si tiene datos. Las cuentas comienzan vacías. No se importan movimientos ni se publica la versión web de Apps Script.
+
+Crear una cuenta con un usuario único y contraseña. La función virum-register valida el usuario, limita los intentos globales de la beta a 15 en 10 minutos y 100 diarios y registra un alias interno de dominio reservado .invalid en Supabase Auth. No se envían correos ni hay recuperación de contraseña. La clave administrativa queda solo en el entorno de la función. La clave publicable identifica la aplicación y no impide abusos. Antes de una distribución abierta, agregar protección contra registros automatizados, recuperación y gestión de cuenta.
+
+La tabla records usa la clave compuesta de propietario e identificador. Las políticas de Postgres comparan el propietario con auth.uid() para leer y escribir. La tabla de límites no es accesible desde las cuentas. El cierre de sesión afecta al dispositivo actual. Hay caché local sin cifrado adicional por usuario, separada de otros perfiles. Los cambios pendientes se reintentan al recuperar conexión. La última escritura prevalece por registro, incluida la configuración. Verificar el indicador de sincronización antes de cambiar de teléfono.
+
+Para reproducir el despliegue en otro proyecto, aplicar supabase/schema.sql y supabase/registration.sql y desplegar supabase/functions/virum-register con la configuración de supabase/config.toml. La función debe validar la clave publicable antes del registro sin sesión. Configurar VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY como variables de Actions o en .env.local para desarrollo. Nunca usar una clave de servicio en el cliente. Sin estas variables, la compilación web local funciona sin cuentas y la de Android en Actions se detiene.
+
+npm test comprueba también las políticas en PostgreSQL en memoria. npm run test:accounts usa un navegador y simula las respuestas de Supabase. No crea usuarios en el proyecto.

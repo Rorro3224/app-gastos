@@ -5,7 +5,7 @@ create table if not exists public.records (
  primary key(owner,id)
 );
 alter table public.records enable row level security;
-revoke all on public.records from anon, authenticated;
+revoke all on public.records from public, anon, authenticated;
 grant select, insert, update on public.records to authenticated;
 drop policy if exists personal on public.records;
 create policy personal on public.records for all to authenticated

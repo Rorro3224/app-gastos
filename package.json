@@ -6,8 +6,9 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node tests/test.mjs && node tests/mobile.mjs",
-    "build": "vite build"
+    "test": "node tests/test.mjs && node tests/mobile.mjs && node tests/rls.mjs",
+    "build": "vite build",
+    "test:accounts": "node tests/accounts.mjs"
   },
   "repository": {
     "type": "git",
@@ -37,6 +38,7 @@
     "tar": "8.1.10"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "sharp": "^0.35.6"
   }
 }

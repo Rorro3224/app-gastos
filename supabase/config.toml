@@ -1,0 +1,3 @@
+[functions.virum-register]
+# Registration happens before a session exists. The handler checks the publishable API key.
+verify_jwt = false

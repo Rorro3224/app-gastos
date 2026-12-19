@@ -1,0 +1,25 @@
+body:has(.account) :is(main,nav){display:none}
+.account{min-height:100dvh;width:min(100%,480px);padding:calc(32px + env(safe-area-inset-top)) clamp(20px,6vw,34px) calc(24px + env(safe-area-inset-bottom));margin:auto;display:flex;flex-direction:column;background:radial-gradient(ellipse 88% 34% at 24% 0,#5139094d,transparent)}
+.wordmark,.account label span,.privacy,.account-tabs{display:flex;align-items:center;gap:10px}
+.wordmark{font-size:28px;letter-spacing:-1px}
+.account-body{margin:auto 0;padding:36px 0;animation:rise .4s both}
+.account h1{font-size:clamp(28px,8vw,37px);line-height:1.12;letter-spacing:-1.3px;margin:0;text-wrap:balance}
+.account p{line-height:1.5;color:#bcbab2;margin:12px 0 24px}
+.account-tabs{gap:4px;padding:4px;background:#161616;border:1px solid #282828;border-radius:16px;margin-bottom:24px}
+.account-tabs button{flex:1;font-size:14px;border-radius:12px;color:#ccc}
+.account-tabs [aria-pressed=true]{background:#382d12;color:#ffda67}
+.account label{font-size:14px;color:#eeeae2;margin:18px 0}
+.account label span{background:#141414;border:1px solid #343434;border-radius:15px;padding:0 12px;margin-top:8px;color:#eac85d}
+.account label span:focus-within{border-color:#eac85d}
+.account input{min-width:0;min-height:54px;outline:none;background:none;border:0;margin:0;padding:10px 0}
+.account [data-show]{color:#bcbab2;min-width:44px}
+.account .primary{background:linear-gradient(105deg,#e4b335,#ffda67);gap:12px;min-height:56px}
+.account [data-local]{width:100%;margin-top:12px}
+.account .notice:empty{display:none}
+.account .notice{color:#ffdf8d;font-size:14px;padding:13px;background:#211c0f;border-radius:12px}
+.account [role=alert]{color:#ffafa0}
+.privacy{justify-content:center;font-size:12px}
+dialog [data-action=account],dialog [data-action=profile]{display:flex;justify-content:space-between;width:100%;border-bottom:1px solid var(--line)}
+footer button[data-action=sync]{color:var(--gold);margin-left:10px}
+.privacy svg{width:17px;color:var(--gold)}
+@media(prefers-reduced-motion:reduce){.account-body{animation:none}}

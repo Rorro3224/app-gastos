@@ -4,7 +4,8 @@ import './style.css'
 import {welcome,brand} from './welcome.js'
 import {createIcons,House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLeft,ChevronRight,ArrowUpRight,ArrowDownLeft,Utensils,Bus,HeartPulse,ShoppingBag,Wallet,Coins,Ellipsis,Receipt,History,X,Check,Eye,EyeOff} from 'lucide'
 import {cats,methods,totals} from './model.mjs'
-import {init,read,save,cloud,sync} from './store.js'
+import {init,read,save,cloud,sync,username} from './store.js'
+import {account} from './account.js'
 const icons={House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLeft,ChevronRight,ArrowUpRight,ArrowDownLeft,Utensils,Bus,HeartPulse,ShoppingBag,Wallet,Coins,Ellipsis,Receipt,History,X,Check,Eye,EyeOff}
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),nav=$('nav')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -32,16 +33,16 @@ function render(){
  if(page===1)main.innerHTML+=section('Movimientos')+'<div class="filters">'+['','Gasto','Ingreso','Pago TC'].map(f=>btn('filter:'+f,f||'Todos',f===filter?'active':'')).join('')+'</div>'+list(t.list.filter(r=>!filter||r.type===filter))
  if(page===2)main.innerHTML+=hero+section('Gastos por categoría')+cats.map((c,i)=>{const n=t.list.filter(r=>r.category===c&&r.type==='Gasto').reduce((a,r)=>a+r.amount,0);return '<div class="row"><span class="badge">'+icon(pictures[i])+'</span><span>'+c+'<div class="track"><i style="width:'+(t.spent?n/t.spent*100:0)+'%"></i></div></span><b>'+money(n)+'</b></div>'}).join('')
  if(page===3)main.innerHTML+=section('Mis cuentas',btn('settings','Configurar'))+'<article><small>Tarjeta de crédito</small><h1>'+money(t.available)+'</h1>Línea disponible<div class="pair"><div><small>Deuda actual</small>'+money(t.debt)+'</div><div><small>Límite</small>'+money(s.limit||0)+'</div></div></article>'+[['Cierre',date(s.close)],['Vencimiento',date(s.due)],['Débito',money(t.debit)],['Efectivo',money(t.cash)]].map(([k,v])=>'<p class="spread">'+k+'<b>'+v+'</b></p>').join('')+btn('Pago TC','Registrar pago de tarjeta','primary')+section('Últimos pagos')+list(rows().filter(r=>r.type==='Pago TC').slice(0,4))
- main.innerHTML+='<footer>'+ (user==='local'?'Guardado en este dispositivo':Object.values(db).some(r=>r.dirty)?'Pendiente de sincronizar':'Cuenta conectada')+'</footer>'
+ main.innerHTML+='<footer>'+ (user==='local'?'Guardado en este dispositivo':syncStatus()+btn('sync','Sincronizar'))+'</footer>'
  nav.innerHTML=['Inicio','Historial','+','Informes','Cuentas'].map((n,i)=>btn(i===2?'Gasto':'page'+(i>2?i-1:i),icon(['house','history','plus','chart-no-axes-column','credit-card'][i])+(i===2?'':n),i===2?'fab':page===(i>2?i-1:i)?'active':'')).join('')
- createIcons({icons})
+ for(const root of [main,nav])createIcons({icons,root})
 }
 const field=(name,title,value='',type='text')=>'<label>'+title+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+(type==='number'?'min="0" max="999999999999" step="1" inputmode="numeric"':'maxlength="100"')+'></label>'
 const select=(name,title,opts,v)=>'<label>'+title+'<select name="'+name+'">'+opts.map(o=>'<option '+(v===o?'selected':'')+'>'+o+'</option>').join('')+'</select></label>'
 function modal(title,body,fn,submit='Guardar'){
  dlg.innerHTML='<form>'+section(title,btn('close',icon('x')))+body+'<button class="primary">'+submit+'</button></form>'
  dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;try{await fn(Object.fromEntries(new FormData(e.target)))}catch(err){toast(err.message)}finally{busy=false}}
- dlg.append($('output'));dlg.showModal();createIcons({icons})
+ dlg.append($('output'));dlg.showModal();createIcons({icons,root:dlg})
 }
 dlg.onclose=()=>document.body.append($('output'))
 let queue=Promise.resolve();function persist(data){queue=queue.catch(()=>{}).then(()=>save(data));return queue}
@@ -49,13 +50,42 @@ async function commit(id,value){
  const next={...db,[id]:{...value,dirty:true}}
  await persist(next);db=next;dlg.close();render();toast('Guardado en el dispositivo');refresh()
 }
-let syncing=false
-async function refresh(){
- if(user==='local'||syncing)return
- syncing=true
- try{const snapshot=db;const result=await sync(snapshot);if(snapshot===db&&!busy){await persist(result);if(snapshot===db){db=result;render()}}}
- catch{toast('Sin conexión con la nube. Tus datos siguen en el celular.')}
- finally{syncing=false;if(Object.values(db).some(r=>r.dirty)&&navigator.onLine)setTimeout(refresh,60000)}
+let syncing,retry,disconnected=false
+const pending=()=>Object.values(db).some(r=>r.dirty)
+const syncStatus=()=>disconnected?'Sin sincronizar':pending()?'Cambios pendientes':'Sincronizado'
+function refresh(){
+ if(user==='local')return
+ if(syncing)return syncing
+ clearTimeout(retry)
+ syncing=exchange().finally(()=>{
+  syncing=null
+  if(disconnected||pending())retry=setTimeout(refresh,disconnected?60000:1000)
+ })
+ return syncing
+}
+async function exchange(){
+ try{
+  const snapshot=db,result=await sync(snapshot)
+  if(snapshot===db&&!busy){
+   await persist(result)
+   if(snapshot===db)db=result
+  }
+  disconnected=false
+  return true
+ }catch{
+  disconnected=true
+  return false
+ }finally{
+  if($('main header'))render()
+ }
+}
+async function logout(){
+ if(pending()||syncing){
+  await refresh()
+  if(pending())return toast('Hay cambios pendientes. Conectate y sincronizá antes de salir.')
+ }
+ const {error}=await cloud.auth.signOut({scope:'local'})
+ if(error)toast('No se pudo cerrar la sesión. Volvé a intentar.')
 }
 function edit(type,id=crypto.randomUUID()){
  const r=db[id]||{}
@@ -73,12 +103,18 @@ document.onclick=async e=>{
  if(['Gasto','Ingreso','Pago TC'].includes(a))return edit(a)
  if(a==='budget')return modal('Presupuesto mensual',field('limit','Límite de gastos (Gs)',stats().budget,'number')+'<small>Dejá el campo vacío para volver al plan mensual.</small>',v=>commit('settings',{...s,['budget'+month]:v.limit===''?null:+v.limit}))
  if(a==='profile'){dlg.close();return setup()}
- if(a==='settings')return modal('Configuración',btn('profile','Editar mi perfil y plan '+icon('chevron-right'))+'<small>Saldos iniciales antes de registrar movimientos</small>'+[['debit','Débito'],['cash','Efectivo'],['limit','Límite de crédito'],['debt','Deuda inicial de TC']].map(([k,l])=>field(k,l,s[k]||0,'number')).join('')+field('close','Cierre de tarjeta',s.close,'date')+field('due','Vencimiento',s.due,'date')+(cloud?btn('account',user==='local'?'Iniciar sesión':'Cerrar sesión'):'<small>Modo local · Los datos se conservan solo en este dispositivo.</small>'),v=>commit('settings',{...s,...v,debit:+v.debit,cash:+v.cash,limit:+v.limit,debt:+v.debt}))
+ if(a==='settings')return modal('Configuración',(cloud?'<small>'+esc(username||'Solo en este dispositivo')+'</small>'+btn('account',user==='local'?'Iniciar sesión':'Cerrar sesión'):'')+btn('profile','Editar mi perfil y plan '+icon('chevron-right'))+'<small>Saldos iniciales antes de registrar movimientos</small>'+[['debit','Débito'],['cash','Efectivo'],['limit','Límite de crédito'],['debt','Deuda inicial de TC']].map(([k,l])=>field(k,l,s[k]||0,'number')).join('')+field('close','Cierre de tarjeta',s.close,'date')+field('due','Vencimiento',s.due,'date')+(cloud?'':'<small>Modo local · Los datos se conservan solo en este dispositivo.</small>'),v=>commit('settings',{...s,...v,debit:+v.debit,cash:+v.cash,limit:+v.limit,debt:+v.debt}))
  if(a==='account'){
- dlg.close()
- if(user!=='local'){if(Object.values(db).some(r=>r.dirty))return toast('Sincronizá antes de cerrar sesión.');await cloud.auth.signOut();location.reload();return}
- return modal('Mi cuenta','<small>Los datos del modo local quedan separados de esta cuenta.</small>'+field('email','Correo','','email')+field('password','Contraseña','','password')+select('mode','Acción',['Entrar','Crear cuenta']),async v=>{const {data,error}=await cloud.auth[v.mode==='Entrar'?'signInWithPassword':'signUp']({email:v.email,password:v.password});if(error)throw error;if(data.session)location.reload();else toast('Revisá tu correo para confirmar la cuenta.')},'Continuar')
+  dlg.close()
+  if(user==='local')return location.reload()
+  return logout()
  }
+ if(a==='sync'){
+  toast('Sincronizando…')
+  const ok=await refresh()
+  return toast(ok?syncStatus():'No pudimos sincronizar. Tus cambios siguen en el dispositivo.')
+ }
+ if(a==='retry')return openDashboard()
  if(a==='hide')hidden=!hidden
  if(a.startsWith('page')){page=+a.slice(-1);filter='';window.scrollTo(0,0)}
  if(action==='filter')filter=id
@@ -93,10 +129,28 @@ function setup(){
   main.inert=nav.inert=false
  },show)
 }
-async function start(){
- user=await init();db=await read()
- if(user!=='local')await refresh()
- if(!settings().welcomed&&user==='local')setup()
+async function openDashboard(){
+ if(user!=='local'){
+  main.textContent='Cargando tu cuenta…'
+  const ok=await refresh()
+  if(!ok&&!settings().welcomed){
+   clearTimeout(retry)
+   main.innerHTML='<h1>No pudimos cargar tu cuenta</h1><small>Comprobá tu conexión para recuperar tus datos.</small>'+btn('retry','Reintentar','primary')+btn('account','Cerrar sesión')
+   return
+  }
+ }
+ if(!settings().welcomed)setup()
  else render()
- window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
+ window.addEventListener('online',refresh)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+}
+async function start(){
+ user=await init()
+ db=await read()
+ if(cloud&&user==='local'){
+  account(cloud,Object.keys(db).length?openDashboard:null)
+  return
+ }
+ await openDashboard()
+}
 start().catch(()=>main.textContent='No se pudo abrir el almacenamiento. Cerrá y volvé a abrir la app sin borrar sus datos.')

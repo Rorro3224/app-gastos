@@ -81,7 +81,7 @@ export function welcome(settings,finish,cancel){
   if(step===1)find('input').value=profile.salary?format(profile.salary):''
   if(step===3)find('dd').textContent=profile.name.trim()||'Sin definir'
   update()
-  createIcons({icons:{ArrowRight,ArrowLeft,Check,UserRound,Wallet,CreditCard,Banknote}})
+  createIcons({root:form,icons:{ArrowRight,ArrowLeft,Check,UserRound,Wallet,CreditCard,Banknote}})
   window.scrollTo(0,0)
   find('h1').focus({preventScroll:true})
  }
