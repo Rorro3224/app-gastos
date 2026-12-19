@@ -1,6 +1,7 @@
 import '@fontsource/manrope/latin-600.css'
 import '@fontsource/manrope/latin-800.css'
 import './style.css'
+import {welcome,brand} from './welcome.js'
 import {createIcons,House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLeft,ChevronRight,ArrowUpRight,ArrowDownLeft,Utensils,Bus,HeartPulse,ShoppingBag,Wallet,Coins,Ellipsis,Receipt,History,X,Check,Eye,EyeOff} from 'lucide'
 import {cats,methods,totals} from './model.mjs'
 import {init,read,save,cloud,sync} from './store.js'
@@ -21,9 +22,10 @@ const stats=()=>totals(rows(),month,settings())
 function list(rs){return rs.map(r=>btn('edit:'+r.id,'<span class="badge">'+icon(r.type==='Ingreso'?'arrow-down-left':r.type==='Pago TC'?'credit-card':pictures[cats.indexOf(r.category)]||'receipt')+'</span><span>'+esc(r.note||r.category||r.type)+'<small>'+date(r.date).slice(0,5)+' · '+esc(r.method)+'</small></span><b class="'+(r.type==='Ingreso'?'green':'')+'">'+(r.type==='Ingreso'?'+ ':'')+money(r.amount)+'</b>','row')).join('')||'<div class="empty">'+icon('receipt')+'<strong>Sin movimientos</strong>Usá el botón + para registrar una operación.</div>'}
 function section(label,extra=''){return '<h2>'+label+extra+'</h2>'}
 function render(){
- const t=stats(),s=settings(),budget=s['budget'+month]??t.income,ratio=budget?t.spent/budget:0
+ const t=stats(),s=settings(),budget=t.budget,ratio=budget?t.spent/budget:0
  const label=new Date(month+'-01T12:00').toLocaleDateString('es-PY',{month:'long',year:'numeric'})
- main.innerHTML='<header><strong><em>◒</em> Bolsillo</strong>'+btn('hide',icon(hidden?'eye-off':'eye'),'round')+btn('settings',icon('settings-2'),'round')+'</header>'+
+ main.innerHTML='<header><strong>'+brand+'</strong>'+btn('hide',icon(hidden?'eye-off':'eye'),'round')+btn('settings',icon('settings-2'),'round')+'</header>'+
+ (page===0&&s.name?'<div class="greeting">Hola, '+esc(s.name)+'</div>':'')+
  (page===3?'':'<div class="month">'+btn('prev',icon('chevron-left'))+label[0].toUpperCase()+label.slice(1)+btn('next',icon('chevron-right'))+'</div>')
  const hero='<article><small>Disponible del presupuesto</small><h1>'+money(t.remaining)+'</h1><div class="track"><i style="width:'+Math.min(100,ratio*100)+'%"></i></div><div class="spread">'+(budget?Math.round(ratio*100)+'% usado':'Sin presupuesto')+btn('budget','Ajustar presupuesto')+'</div><div class="pair"><div><small>'+icon('arrow-down-left')+' Ingresos</small>'+money(t.income)+'</div><div><small>'+icon('arrow-up-right')+' Gastos</small>'+money(t.spent)+'</div></div></article>'
  if(page===0)main.innerHTML+=hero+'<div class="quick">'+btn('Gasto',icon('arrow-up-right')+'Gasto')+btn('Ingreso',icon('arrow-down-left')+'Ingreso')+btn('Pago TC',icon('credit-card')+'Pago TC')+'</div>'+section('Últimos movimientos',btn('page1','Ver todos'))+list(t.list.slice(0,5))
@@ -57,7 +59,7 @@ async function refresh(){
 }
 function edit(type,id=crypto.randomUUID()){
  const r=db[id]||{}
- modal(r.type?'Editar · '+type:type,field('amount','Monto en guaraníes',r.amount,'number')+(type==='Gasto'?select('category','Categoría',cats,r.category):'')+select('method',type==='Pago TC'?'Pagué desde':'Medio',type==='Gasto'?methods:methods.slice(0,2),r.method)+field('date','Fecha',r.date||today(),'date')+field('note','Descripción opcional',r.note)+(type==='Pago TC'?'<small>Registra un pago ya realizado. No mueve dinero en el banco.</small>':'')+(r.type?btn('remove:'+id,'Eliminar movimiento','danger'):''),v=>{
+ modal(r.type?'Editar · '+type:type,field('amount','Monto en guaraníes',r.amount,'number')+(type==='Gasto'?select('category','Categoría',cats,r.category):'')+select('method',type==='Pago TC'?'Pagué desde':'Medio',type==='Gasto'?methods:methods.slice(0,2),r.method||(type==='Gasto'?settings().preferred:undefined))+field('date','Fecha',r.date||today(),'date')+field('note','Descripción opcional',r.note)+(type==='Pago TC'?'<small>Registra un pago ya realizado. No mueve dinero en el banco.</small>':'')+(r.type?btn('remove:'+id,'Eliminar movimiento','danger'):''),v=>{
  if(!Number.isSafeInteger(+v.amount)||+v.amount<1||!v.date)throw Error('Ingresá un monto y una fecha válidos.')
  month=v.date.slice(0,7);return commit(id,{...v,type,amount:+v.amount,created:r.created||Date.now()})
  },'Guardar '+type.toLowerCase())
@@ -69,8 +71,9 @@ document.onclick=async e=>{
  if(action==='edit')return edit(db[id].type,id)
  if(action==='remove'){if(confirm('¿Eliminar este movimiento?'))await commit(id,{deleted:true});return}
  if(['Gasto','Ingreso','Pago TC'].includes(a))return edit(a)
- if(a==='budget')return modal('Presupuesto mensual',field('limit','Límite de gastos (Gs)',s['budget'+month]??stats().income,'number')+'<small>Dejá el campo vacío para usar los ingresos del mes.</small>',v=>commit('settings',{...s,['budget'+month]:v.limit===''?null:+v.limit}))
- if(a==='settings')return modal('Configuración','<small>Saldos iniciales antes de registrar movimientos</small>'+[['debit','Débito'],['cash','Efectivo'],['limit','Límite de crédito'],['debt','Deuda inicial de TC']].map(([k,l])=>field(k,l,s[k]||0,'number')).join('')+field('close','Cierre de tarjeta',s.close,'date')+field('due','Vencimiento',s.due,'date')+(cloud?btn('account',user==='local'?'Iniciar sesión':'Cerrar sesión'):'<small>Modo local · Los datos se conservan solo en este dispositivo.</small>'),v=>commit('settings',{...s,...v,debit:+v.debit,cash:+v.cash,limit:+v.limit,debt:+v.debt}))
+ if(a==='budget')return modal('Presupuesto mensual',field('limit','Límite de gastos (Gs)',stats().budget,'number')+'<small>Dejá el campo vacío para volver al plan mensual.</small>',v=>commit('settings',{...s,['budget'+month]:v.limit===''?null:+v.limit}))
+ if(a==='profile'){dlg.close();return setup()}
+ if(a==='settings')return modal('Configuración',btn('profile','Editar mi perfil y plan '+icon('chevron-right'))+'<small>Saldos iniciales antes de registrar movimientos</small>'+[['debit','Débito'],['cash','Efectivo'],['limit','Límite de crédito'],['debt','Deuda inicial de TC']].map(([k,l])=>field(k,l,s[k]||0,'number')).join('')+field('close','Cierre de tarjeta',s.close,'date')+field('due','Vencimiento',s.due,'date')+(cloud?btn('account',user==='local'?'Iniciar sesión':'Cerrar sesión'):'<small>Modo local · Los datos se conservan solo en este dispositivo.</small>'),v=>commit('settings',{...s,...v,debit:+v.debit,cash:+v.cash,limit:+v.limit,debt:+v.debt}))
  if(a==='account'){
  dlg.close()
  if(user!=='local'){if(Object.values(db).some(r=>r.dirty))return toast('Sincronizá antes de cerrar sesión.');await cloud.auth.signOut();location.reload();return}
@@ -82,5 +85,18 @@ document.onclick=async e=>{
  if(a==='prev'||a==='next'){const [y,m]=month.split('-').map(Number);month=new Date(Date.UTC(y,m-1+(a==='next'?1:-1),1)).toISOString().slice(0,7)}
  render()
 }
-async function start(){user=await init();db=await read();render();refresh();window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
+function setup(){
+ const show=()=>{main.inert=nav.inert=false;render()}
+ main.inert=nav.inert=true
+ welcome(settings(),async profile=>{
+  await commit('settings',{...settings(),...profile})
+  main.inert=nav.inert=false
+ },show)
+}
+async function start(){
+ user=await init();db=await read()
+ if(user!=='local')await refresh()
+ if(!settings().welcomed&&user==='local')setup()
+ else render()
+ window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
 start().catch(()=>main.textContent='No se pudo abrir el almacenamiento. Cerrá y volvé a abrir la app sin borrar sus datos.')
