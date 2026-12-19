@@ -40,4 +40,3 @@ export async function sync(data){
 
  return result
 }
-

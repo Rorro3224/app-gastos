@@ -24,7 +24,7 @@ function render(){
  const t=stats(),s=settings(),budget=s['budget'+month]??t.income,ratio=budget?t.spent/budget:0
  const label=new Date(month+'-01T12:00').toLocaleDateString('es-PY',{month:'long',year:'numeric'})
  main.innerHTML='<header><strong><em>◒</em> Bolsillo</strong>'+btn('hide',icon(hidden?'eye-off':'eye'),'round')+btn('settings',icon('settings-2'),'round')+'</header>'+
- (page===3?'':'<div class="month">'+btn('prev',icon('chevron-left'))+label+btn('next',icon('chevron-right'))+'</div>')
+ (page===3?'':'<div class="month">'+btn('prev',icon('chevron-left'))+label[0].toUpperCase()+label.slice(1)+btn('next',icon('chevron-right'))+'</div>')
  const hero='<article><small>Disponible del presupuesto</small><h1>'+money(t.remaining)+'</h1><div class="track"><i style="width:'+Math.min(100,ratio*100)+'%"></i></div><div class="spread">'+(budget?Math.round(ratio*100)+'% usado':'Sin presupuesto')+btn('budget','Ajustar presupuesto')+'</div><div class="pair"><div><small>'+icon('arrow-down-left')+' Ingresos</small>'+money(t.income)+'</div><div><small>'+icon('arrow-up-right')+' Gastos</small>'+money(t.spent)+'</div></div></article>'
  if(page===0)main.innerHTML+=hero+'<div class="quick">'+btn('Gasto',icon('arrow-up-right')+'Gasto')+btn('Ingreso',icon('arrow-down-left')+'Ingreso')+btn('Pago TC',icon('credit-card')+'Pago TC')+'</div>'+section('Últimos movimientos',btn('page1','Ver todos'))+list(t.list.slice(0,5))
  if(page===1)main.innerHTML+=section('Movimientos')+'<div class="filters">'+['','Gasto','Ingreso','Pago TC'].map(f=>btn('filter:'+f,f||'Todos',f===filter?'active':'')).join('')+'</div>'+list(t.list.filter(r=>!filter||r.type===filter))
@@ -84,4 +84,3 @@ document.onclick=async e=>{
 }
 async function start(){user=await init();db=await read();render();refresh();window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
 start().catch(()=>main.textContent='No se pudo abrir el almacenamiento. Cerrá y volvé a abrir la app sin borrar sus datos.')
-

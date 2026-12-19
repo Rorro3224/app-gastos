@@ -22,7 +22,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - run: npx cap add android
       - run: |
-          sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' android/app/src/main/AndroidManifest.xml
+          node mobile/android.mjs
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug

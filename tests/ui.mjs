@@ -1,0 +1,40 @@
+import {chromium} from 'playwright'
+import {preview} from 'vite'
+import assert from 'node:assert/strict'
+const server=await preview({preview:{host:'127.0.0.1',port:4187,strictPort:true}})
+const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||undefined})
+try{
+const p=await browser.newPage({viewport:{width:384,height:830},hasTouch:true,isMobile:true})
+p.setDefaultTimeout(3500)
+p.on('pageerror',e=>console.error(e.message))
+await p.goto('http://127.0.0.1:4187/')
+const click=a=>p.locator('[data-action="'+a+'"]').first().click()
+for(const [type,amount,method] of [['Ingreso','900000','Débito'],['Gasto','35000','Crédito'],['Pago TC','10000','Débito']]){
+await click(type)
+await p.fill('[name=amount]',amount)
+await p.selectOption('[name=method]',{label:method})
+await p.click('form .primary')
+await p.waitForSelector('dialog',{state:'hidden'})
+}
+await p.reload()
+await p.waitForSelector('article')
+assert.match(await p.innerText('main'),/865.000/)
+await click('page3')
+assert.match(await p.innerText('main'),/25.000/)
+assert.match(await p.innerText('main'),/890.000/)
+await click('page1')
+await click('filter:Gasto')
+assert.equal(await p.locator('.row').count(),1)
+await p.click('.row')
+await p.fill('[name=amount]','40000')
+await p.click('form .primary')
+await click('page2')
+assert.match(await p.innerText('main'),/860.000/)
+await click('prev')
+assert.doesNotMatch(await p.innerText('main'),/860.000/)
+await click('next')
+await click('page0')
+assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
+if(process.env.PREVIEW_FILE)await p.screenshot({path:process.env.PREVIEW_FILE})
+console.log('Mobile UI passed')
+}finally{await browser.close();await server.close()}
