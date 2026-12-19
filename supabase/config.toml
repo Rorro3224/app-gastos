@@ -1,3 +1,7 @@
 [functions.virum-register]
 # Registration happens before a session exists. The handler checks the publishable API key.
 verify_jwt = false
+
+[functions.virum-recovery]
+# Reset requires the backup credential. Read/save validate the user's session inside the handler.
+verify_jwt = false

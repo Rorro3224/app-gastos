@@ -21,14 +21,24 @@ try{
  await db.exec(schema)
  await db.exec(schema)
  await db.exec(await readFile(new URL('../supabase/registration.sql',import.meta.url),'utf8'))
+ await db.exec(await readFile(new URL('../supabase/recovery.sql',import.meta.url),'utf8'))
  await db.exec('set role service_role')
+ const marker='b'.repeat(64)
+ const claim=async contact=>(await db.query('select public.virum_claim_backup($1,$2) as owner',[marker,contact])).rows[0].owner
+ await db.query('insert into public.virum_recovery(owner,email,backup_hash) values ($1,$2,$3)',[a,'demo@example.invalid',marker])
+ assert.equal(await claim('other@example.invalid'),null)
+ assert.equal(await claim('demo@example.invalid'),a)
+ assert.equal(await claim('demo@example.invalid'),null)
  for(let i=0;i<16;i++){
   assert.equal((await db.query('select public.virum_registration_slot() as ok')).rows[0].ok,i<15)
  }
  await db.exec('set role anon')
  await assert.rejects(db.query('select public.virum_registration_slot()'),{code:'42501'})
  await assert.rejects(db.query('select * from public.records'),{code:'42501'})
+ await assert.rejects(claim('demo@example.invalid'),{code:'42501'})
  await db.exec('set role authenticated')
+ await assert.rejects(claim('demo@example.invalid'),{code:'42501'})
+ await assert.rejects(db.query('select * from public.virum_recovery'),{code:'42501'})
  const login=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id])
  const insert=owner=>db.query("insert into public.records values ($1,'settings',$2),($1,'movement',$2)",[owner,{demo:owner}])
  const visible=async()=> (await db.query('select owner,payload from public.records')).rows

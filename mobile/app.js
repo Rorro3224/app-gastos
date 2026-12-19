@@ -6,6 +6,7 @@ import {createIcons,House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLef
 import {cats,methods,totals} from './model.mjs'
 import {init,read,save,cloud,sync,username} from './store.js'
 import {account} from './account.js'
+import {recovery} from './recovery.js'
 const icons={House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLeft,ChevronRight,ArrowUpRight,ArrowDownLeft,Utensils,Bus,HeartPulse,ShoppingBag,Wallet,Coins,Ellipsis,Receipt,History,X,Check,Eye,EyeOff}
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),nav=$('nav')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -103,7 +104,8 @@ document.onclick=async e=>{
  if(['Gasto','Ingreso','Pago TC'].includes(a))return edit(a)
  if(a==='budget')return modal('Presupuesto mensual',field('limit','Límite de gastos (Gs)',stats().budget,'number')+'<small>Dejá el campo vacío para volver al plan mensual.</small>',v=>commit('settings',{...s,['budget'+month]:v.limit===''?null:+v.limit}))
  if(a==='profile'){dlg.close();return setup()}
- if(a==='settings')return modal('Configuración',(cloud?'<small>'+esc(username||'Solo en este dispositivo')+'</small>'+btn('account',user==='local'?'Iniciar sesión':'Cerrar sesión'):'')+btn('profile','Editar mi perfil y plan '+icon('chevron-right'))+'<small>Saldos iniciales antes de registrar movimientos</small>'+[['debit','Débito'],['cash','Efectivo'],['limit','Límite de crédito'],['debt','Deuda inicial de TC']].map(([k,l])=>field(k,l,s[k]||0,'number')).join('')+field('close','Cierre de tarjeta',s.close,'date')+field('due','Vencimiento',s.due,'date')+(cloud?'':'<small>Modo local · Los datos se conservan solo en este dispositivo.</small>'),v=>commit('settings',{...s,...v,debit:+v.debit,cash:+v.cash,limit:+v.limit,debt:+v.debt}))
+ if(a==='contacts'){dlg.close();return recovery(cloud)}
+ if(a==='settings')return modal('Configuración',(cloud?'<small>'+esc(username||'Solo en este dispositivo')+'</small>'+btn('account',user==='local'?'Iniciar sesión':'Cerrar sesión')+(user==='local'?'':btn('contacts','Correo, teléfono y recuperación '+icon('chevron-right'))):'')+btn('profile','Editar mi perfil y plan '+icon('chevron-right'))+'<small>Saldos iniciales antes de registrar movimientos</small>'+[['debit','Débito'],['cash','Efectivo'],['limit','Límite de crédito'],['debt','Deuda inicial de TC']].map(([k,l])=>field(k,l,s[k]||0,'number')).join('')+field('close','Cierre de tarjeta',s.close,'date')+field('due','Vencimiento',s.due,'date')+(cloud?'':'<small>Modo local · Los datos se conservan solo en este dispositivo.</small>'),v=>commit('settings',{...s,...v,debit:+v.debit,cash:+v.cash,limit:+v.limit,debt:+v.debt}))
  if(a==='account'){
   dlg.close()
   if(user==='local')return location.reload()
@@ -115,6 +117,7 @@ document.onclick=async e=>{
   return toast(ok?syncStatus():'No pudimos sincronizar. Tus cambios siguen en el dispositivo.')
  }
  if(a==='retry')return openDashboard()
+ if(a==='restart')return location.reload()
  if(a==='hide')hidden=!hidden
  if(a.startsWith('page')){page=+a.slice(-1);filter='';window.scrollTo(0,0)}
  if(action==='filter')filter=id
@@ -127,6 +130,10 @@ function setup(){
  welcome(settings(),async profile=>{
   await commit('settings',{...settings(),...profile})
   main.inert=nav.inert=false
+  if(cloud&&sessionStorage.getItem('setupContacts')===username){
+   sessionStorage.removeItem('setupContacts')
+   recovery(cloud)
+  }
  },show)
 }
 async function openDashboard(){
@@ -145,12 +152,20 @@ async function openDashboard(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 }
 async function start(){
- user=await init()
- db=await read()
- if(cloud&&user==='local'){
-  account(cloud,Object.keys(db).length?openDashboard:null)
-  return
+ let stage='comprobar la sesión'
+ try{
+  user=await init()
+  if(cloud&&user==='local'){
+   account(cloud)
+   return
+  }
+  stage='abrir el almacenamiento'
+  db=await read()
+  stage='cargar tu perfil'
+  await openDashboard()
+ }catch{
+  main.inert=false
+  main.innerHTML='<h1>No pudimos '+stage+'</h1><p>Volvé a intentar sin borrar los datos de Virum.</p>'+btn('restart','Reintentar','primary')+(user&&user!=='local'?btn('account','Cerrar sesión'):'')
  }
- await openDashboard()
 }
-start().catch(()=>main.textContent='No se pudo abrir el almacenamiento. Cerrá y volvé a abrir la app sin borrar sus datos.')
+start()

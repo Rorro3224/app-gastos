@@ -1,17 +1,13 @@
 import {Capacitor} from '@capacitor/core'
 import {CapacitorSQLite as sql} from '@capacitor-community/sqlite'
+import {deviceStorage} from './sqlite.mjs'
 import {createClient} from '@supabase/supabase-js'
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const cloud=url&&key?createClient(url,key,{auth:{detectSessionInUrl:false}}):null
 export let username=''
-const database='bolsillo',native=Capacitor.isNativePlatform()
+const device=Capacitor.isNativePlatform()?deviceStorage(sql,'bolsillo'):null
 let user='local'
 export async function init(){
- if(native){
- await sql.createConnection({database,version:1,encrypted:false,mode:'no-encryption',readonly:false})
- await sql.open({database})
- await sql.execute({database,statements:'CREATE TABLE IF NOT EXISTS state (owner TEXT PRIMARY KEY, body TEXT NOT NULL);'})
- }
  if(cloud){
   const {data:{session},error}=await cloud.auth.getSession()
   if(error)throw error
@@ -27,12 +23,12 @@ export async function init(){
  return user
 }
 export async function read(){
- const raw=native?(await sql.query({database,statement:'SELECT body FROM state WHERE owner=?',values:[user]})).values[0]?.body:localStorage.getItem('bolsillo:'+user)
+ const raw=device?await device.read(user):localStorage.getItem('bolsillo:'+user)
  return raw?JSON.parse(raw):{}
 }
 export async function save(data){
  const body=JSON.stringify(data)
- if(native)await sql.run({database,statement:'INSERT OR REPLACE INTO state(owner,body) VALUES(?,?)',values:[user,body]})
+ if(device)await device.save(user,body)
  else localStorage.setItem('bolsillo:'+user,body)
 }
 export async function sync(data){

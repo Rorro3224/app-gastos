@@ -6,7 +6,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node tests/test.mjs && node tests/mobile.mjs && node tests/rls.mjs",
+    "test": "node tests/test.mjs && node tests/mobile.mjs && node tests/rls.mjs && node tests/sqlite.mjs",
     "build": "vite build",
     "test:accounts": "node tests/accounts.mjs"
   },

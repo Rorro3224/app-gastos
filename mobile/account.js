@@ -1,6 +1,7 @@
 import {createIcons,UserRound,LockKeyhole,Eye,EyeOff,ArrowRight,ShieldCheck} from 'lucide'
 import {brand} from './welcome.js'
 import './account.css'
+import {recovery} from './recovery.js'
 
 const icons={UserRound,LockKeyhole,Eye,EyeOff,ArrowRight,ShieldCheck}
 const messages={
@@ -12,7 +13,7 @@ const messages={
  unavailable:'No pudimos crear tu cuenta. Volvé a intentar en unos minutos.'
 }
 
-export function account(client,local){
+export function account(client){
  const form=document.createElement('form')
  form.className='account'
  document.body.append(form)
@@ -29,7 +30,7 @@ export function account(client,local){
      <button type="button" aria-pressed="${!signup}" data-mode="in">Iniciar sesión</button>
      <button type="button" aria-pressed="${signup}" data-mode="up">Crear cuenta</button>
     </div>
-    ${signup?'<p class="notice">Guardá tu usuario y contraseña. Por ahora no hay recuperación por correo.</p>':''}
+    <p class="notice" role="status"></p>
     <label>Nombre de usuario
      <span><i data-lucide="user-round"></i><input type="text" name="username" autocomplete="username" spellcheck="false" autocapitalize="none" maxlength="24" required placeholder="Ej. mi_usuario"></span>
     </label>
@@ -38,9 +39,10 @@ export function account(client,local){
      <button type="button" data-show aria-label="Mostrar contraseña"><i data-lucide="eye"></i></button></span>
     </label>
     ${signup?'<label>Repetí la contraseña<span><i data-lucide="lock-keyhole"></i><input type="password" name="repeat" autocomplete="new-password" required placeholder="Confirmá tu contraseña"></span></label>':''}
+    ${signup?'<label class="enroll"><input type="checkbox" name="enroll">Agregar correo o teléfono al terminar la bienvenida</label>':''}
     <small role="alert"></small>
     <button class="primary">${action}<i data-lucide="arrow-right"></i></button>
-    ${local?'<button type="button" data-local>Ver mis datos locales por separado</button>':''}
+    ${signup?'':'<button type="button" data-forgot>Olvidé mi contraseña</button>'}
    </div>
    <small class="privacy"><i data-lucide="shield-check"></i> Cerrá sesión si compartís este dispositivo.</small>`
   get('[name=username]').value=username
@@ -49,7 +51,13 @@ export function account(client,local){
  form.onclick=e=>{
   const button=e.target.closest('button[type=button]')
   if(!button||busy)return
-  if(button.hasAttribute('data-local')){form.remove();local();return}
+  if(button.hasAttribute('data-forgot')){
+   return recovery(client,true,name=>{
+    username=name||''
+    draw()
+    get('.notice').textContent='Contraseña actualizada. Iniciá sesión y generá otra clave de respaldo en Configuración.'
+   })
+  }
   if(button.dataset.mode){
    username=get('[name=username]').value
    signup=button.dataset.mode==='up'
@@ -93,6 +101,7 @@ export function account(client,local){
      throw new Error('Registro',{cause:cause?.code})
     }
     if(result.data?.code!=='created')throw Error('Registro')
+    if(fields.has('enroll'))sessionStorage.setItem('setupContacts',username)
     signup=false
     draw()
     get('.primary').disabled=true
@@ -100,7 +109,7 @@ export function account(client,local){
    }
    const {data,error}=await client.auth.signInWithPassword({email:username+'@users.virum.invalid',password})
    if(error)throw error
-   if(data.session)location.reload()
+   if(!data.session)throw Error('Sesión no disponible')
   }catch(err){
    get('[role=alert]').textContent=messages[err.code||err.cause]||(err.status?'No pudimos completar la solicitud. Revisá tus datos.':'No pudimos conectar. Revisá tu conexión y volvé a intentar.')
    get('.primary').disabled=false

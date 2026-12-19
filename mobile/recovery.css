@@ -1,0 +1,17 @@
+dialog.recovery{width:min(calc(100% - 24px),470px);max-height:92dvh;background:linear-gradient(155deg,#211d12,#101010 33%);padding:15px 20px 24px;border-color:#48402b}
+.recovery form{animation:rise .3s both}
+.recovery-head{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:800}
+.recovery-head button{background:#ffffff09;border-radius:50%;width:46px;color:inherit}
+.recovery-head>svg{margin-left:auto;color:#ffda67;width:28px;height:28px}
+.recovery h1{font-size:27px;letter-spacing:-.9px;margin:20px 0 12px}
+.recovery p{font-size:14px;line-height:1.55;color:#c6c3b9}
+.recovery input{background:#1c1c1c;min-height:50px}
+.recovery .hint{padding:14px;background:#292213;color:#ffda82;border-radius:14px}
+.recovery [role=alert]{color:#ffb4aa}
+.recovery code{display:block;white-space:normal;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font:700 19px/1.8 monospace;text-align:center;padding:16px;color:#ffe29c;border:1px dashed var(--gold);border-radius:12px;background:#0c0b08}
+.recovery .primary{background:linear-gradient(105deg,#e4b335,#ffda67)}
+.account [data-forgot]{width:100%;margin-top:9px;color:#f6cc54}
+.account .enroll{display:flex;align-items:center;gap:12px}
+.account .enroll input{width:20px;height:20px;min-height:20px;accent-color:#f6cc54}
+dialog [data-action=contacts]{display:flex;justify-content:space-between;width:100%;border-bottom:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){.recovery form{animation:none}}
