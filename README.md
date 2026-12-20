@@ -8,6 +8,7 @@ Desde el celular, iniciá sesión en GitHub con una cuenta que tenga acceso a es
 
 | Prueba | Qué incluye | Descargar |
 | --- | --- | --- |
+| 11 · Virum | Separadores de miles, calendario, selección táctil y gráfico de pastel | [APK 11](https://github.com/Rorro3224/app-gastos/releases/download/android-11/Virum.apk) |
 | 5 · Virum | Corrección del inicio de sesión y recuperación de contraseña | [APK 5](https://github.com/Rorro3224/app-gastos/releases/download/android-5/Virum.apk) |
 | 4 · Virum | Primeras cuentas en Supabase. Puede fallar al iniciar sesión | [APK 4](https://github.com/Rorro3224/app-gastos/releases/download/android-4/Virum.apk) |
 | 3 · Virum | Bienvenida, sueldo y presupuesto local | [APK 3](https://github.com/Rorro3224/app-gastos/releases/download/android-3/Virum.apk) |
