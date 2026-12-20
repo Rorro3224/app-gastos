@@ -3,7 +3,7 @@ import {salaries,methods,plan} from './model.mjs'
 import logo from './virum.jpeg'
 import './welcome.css'
 
-const format=n=>n.toLocaleString('de-DE')
+import {format,beforeAmount,formatAmount} from './amount.mjs'
 const money=n=>'G. '+format(n)
 const icon=id=>`<i data-lucide="${id}"></i>`
 const title=(headline,sub)=>`<h1 tabindex="-1">${headline}</h1><p>${sub}</p>`
@@ -99,22 +99,13 @@ export function welcome(settings,finish,cancel){
    saving=false
   }
  }
- form.oninput=({target,inputType,data})=>{
-  if(step===0)profile.name=target.value
+ form.onbeforeinput=event=>{if(step===1)beforeAmount(event)}
+ form.oninput=event=>{
+  if(step===0)profile.name=event.target.value
   if(step!==1)return
-  error('')
   variable=false
-  const raw=target.value
-  const pos=raw.slice(0,target.selectionStart).replace(/\D/g,'').length
-  const valid=/^(\d+|\d{1,3}(\.\d{3})+)$/.test(raw)||(/^[\d.]+$/.test(raw)&&(inputType?.startsWith('delete')||inputType==='insertText'&&/^\d$/.test(data)))
-  const digits=raw.replace(/\D/g,'')
-  profile.salary=valid&&digits.length<=12?Number(digits):0
-  if(profile.salary){
-   target.value=format(profile.salary)
-   let cursor=0
-   for(let count=0;cursor<target.value.length&&count<pos;cursor++)if(target.value[cursor]!=='.')count++
-   target.setSelectionRange(cursor,cursor)
-  }else if(raw)error('Ingresá un monto positivo de hasta 12 dígitos, sin decimales.')
+  profile.salary=formatAmount(event)||0
+  error(!profile.salary&&event.target.value?'Ingresá un monto positivo de hasta 12 dígitos, sin decimales.':'')
   update()
  }
  form.onclick=e=>{

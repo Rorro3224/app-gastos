@@ -13,12 +13,25 @@ export function plan(salary,percent){
  return {savings,budget:salary-savings}
 }
 export function totals(rows,month,settings){
- const list=rows.filter(r=>r.date.startsWith(month))
- const sum=(rs,t)=>rs.reduce((a,r)=>a+(r.type===t?r.amount:0),0)
- const spent=sum(list,'Gasto'), income=sum(list,'Ingreso')
+ const list=[],byCategory=cats.map((category,index)=>({category,index,amount:0,items:[]}))
+ let spent=0,income=0,debt=settings.debt||0,debit=settings.debit||0,cash=settings.cash||0
+ for(const r of rows){
+  const delta=r.type==='Ingreso'?r.amount:-r.amount
+  if(r.method==='Débito')debit+=delta
+  if(r.method==='Efectivo')cash+=delta
+  if(r.method==='Crédito')debt-=delta
+  if(r.type==='Pago TC')debt-=r.amount
+  if(!r.date.startsWith(month))continue
+  list.push(r)
+  if(r.type==='Ingreso')income+=r.amount
+  if(r.type!=='Gasto')continue
+  spent+=r.amount
+  const group=byCategory[cats.indexOf(r.category)]??byCategory.at(-1)
+  group.amount+=r.amount
+  group.items.push(r)
+ }
  const base=settings.salary||income
  const budget=settings['budget'+month]??plan(base,settings.percent||0).budget
- const balance=method=>{const rs=rows.filter(r=>r.method===method);return sum(rs,'Ingreso')-sum(rs,'Gasto')-sum(rs,'Pago TC')}
- const debt=(settings.debt||0)-balance('Crédito')-sum(rows,'Pago TC')
- return {list,spent,income,budget,remaining:budget-spent,debt,available:(settings.limit||0)-debt,debit:(settings.debit||0)+balance('Débito'),cash:(settings.cash||0)+balance('Efectivo')}
+ const groups=byCategory.filter(g=>g.amount>0).sort((a,b)=>b.amount-a.amount)
+ return {list,spent,income,budget,remaining:budget-spent,debt,available:(settings.limit||0)-debt,debit,cash,groups}
 }

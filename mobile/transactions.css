@@ -1,0 +1,106 @@
+/* Registro de movimientos */
+dialog.movement,dialog.calendar{
+ --sun:#f6ca52;--dim:#bcbab2;
+ width:min(calc(100% - 20px),480px);padding:0 clamp(14px,4vw,22px) 18px;
+ max-height:calc(100dvh - 24px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+ background:radial-gradient(ellipse 95% 36% at 10% -5%,#3d301950,transparent),#111110;
+ border:1px solid #38352d;border-radius:26px;scroll-padding:18px;
+}
+dialog.movement[open],dialog.calendar[open]{animation:show-panel .22s ease-out}
+.movement h2,.calendar h2{margin:12px 0 15px;letter-spacing:-.6px;font-size:22px}
+.movement h2 button,.calendar h2 button,.cal-nav button{height:44px;min-height:44px;width:44px;border-radius:50%;background:#ffffff0a;color:#ddd9cb}
+.movement h2 button svg,.calendar h2 button svg{width:20px}
+.currency span{display:flex;align-items:center;border:1px solid #383838;background:#212121;font-size:17px;border-radius:14px;padding:0 14px;margin-top:6px;gap:10px;color:#eacd73}
+.currency input{min-width:0;padding:9px 0;margin:0;background:none;outline:0;border:none;font-variant-numeric:tabular-nums}
+.currency span:focus-within{outline:1px solid var(--gold)}
+.currency span:has(:invalid){outline:1px solid #ffaba5}
+.movement .currency{font-size:13px;color:var(--dim);margin:0 0 17px}
+.movement .currency span{background:linear-gradient(115deg,#2d2615,#1c1912);border-color:#695528;min-height:68px;padding:0 16px;gap:12px;color:var(--sun);font-size:20px;font-weight:800;border-radius:17px}
+.movement input[name=amount]{color:#ffda69;font-size:clamp(23px,7.4vw,33px);letter-spacing:-.9px}
+.movement input[name=amount].long{font-size:clamp(17px,5.6vw,25px)}
+.movement input[name=amount]::placeholder{color:#aa9152}
+.movement fieldset{min-width:0;margin:16px 0 0;padding:0;border:none}
+.movement legend,.movement label{padding:0;color:#dfddd5;font-size:13px}
+.movement legend{margin:0 0 8px}
+.pick>div,.when>div,.cal-short{display:flex;gap:7px}
+.pick label,.when button,.cal-short button{
+ --accent:#ffd362;background:#1c1c1a;border:1px solid #30302c;flex:1;border-radius:14px;
+ position:relative;min-width:0;margin:0;min-height:48px;cursor:pointer;text-align:center;color:#e0dfd8;
+ transition:background-color .16s,border-color .15s;
+}
+.pick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;height:100%;width:100%;min-height:0}
+.pick span{display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;flex-wrap:wrap;min-height:50px;font-size:13px;padding:6px 2px}
+.pick svg{width:19px;height:19px;color:var(--accent)}
+.pick.category>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pick.category span{flex-direction:column;font-size:clamp(10px,2.88vw,13px);min-height:68px;letter-spacing:-.25px}
+.pick.category svg{height:23px;width:23px}
+.pick label:has(:checked),.when [aria-pressed=true]{
+ background:#312815;background:color-mix(in srgb,var(--accent) 12%,#101010);
+ border-color:var(--accent);color:var(--accent)
+}
+.pick label:has(:checked) span{color:var(--accent);font-weight:800}
+.pick label:has(:focus-visible){outline:2px solid #fff;outline-offset:1px}
+.when [data-calendar]{flex:2.25;white-space:nowrap}
+.when svg{width:17px;color:var(--sun)}
+.movement label:has([name=note]){margin:16px 0 2px}
+.movement [name=note]{background:#1a1a19;padding:12px;border-color:#30302c}
+.movement .primary{margin-top:17px;gap:10px;background:linear-gradient(110deg,#e5b333,#ffda67);min-height:55px}
+.movement .danger{width:100%;margin-top:10px}
+.movement .primary:disabled{opacity:.65}
+.movement h2 button:focus:not(:focus-visible){outline:none}
+.movement .pick label:active,.when button:active{transform:scale(.97)}
+.calendar::backdrop{background:#000c}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+.cal-nav button{color:var(--sun)}
+.cal-nav strong{font-size:16px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);place-items:center;row-gap:3px}
+.cal-grid small{padding:6px 0;font-size:12px}
+.cal-grid button{position:relative;min-width:0;width:100%;aspect-ratio:1;min-height:38px;max-width:50px;border-radius:14px;padding:0;font-size:15px}
+.cal-grid [aria-current=date]{color:var(--sun);border:1px solid #947832}
+.cal-grid [aria-pressed=true]{color:#111;background:var(--sun);font-weight:800}
+.cal-short{border-top:1px solid var(--line);padding-top:14px;margin-top:15px}
+.cal-short button{color:var(--sun)}
+/* Informe mensual */
+.monthly{padding:19px 19px 5px}
+.monthly h1{margin-bottom:0}
+.pie-layout{display:grid;grid-template-columns:56% 1fr;align-items:center;gap:4%;margin:5px 0 14px}
+.pie-plot{position:relative}
+.pie-plot span{position:absolute;transform:translate(-50%,-50%);display:flex;color:#171510;pointer-events:none}
+.pie-plot span svg{width:clamp(16px,4.8vw,22px);height:auto;stroke-width:2.1}
+.expense-pie{width:100%;height:auto;aspect-ratio:1;display:block;overflow:visible;touch-action:manipulation}
+.expense-pie [data-slice]{cursor:pointer;stroke:#191917;stroke-width:2.2;stroke-linejoin:round;transition:opacity .18s}
+.pie-caption{min-width:0;overflow-wrap:anywhere}
+.pie-caption b,.pie-caption strong,.pie-caption span{display:block}
+.pie-caption b{font-size:14px;margin-top:5px}
+.pie-caption strong{font-size:clamp(21px,6.7vw,33px);color:var(--accent);letter-spacing:-.8px;margin:4px 0}
+.pie-caption span{font-size:13px}
+.pie-caption button{padding:0;color:var(--gold);font-size:13px;min-height:44px}
+.monthly .pair{align-items:flex-start;flex-wrap:wrap}
+.monthly .pair>div:last-child{text-align:right;margin-left:auto}
+.monthly .pair small{font-size:12px}
+.no-expenses{display:grid;place-items:center;text-align:center;gap:7px;padding:30px 5px}
+.no-expenses svg{color:var(--gold);height:44px;width:44px}
+.report-row{gap:10px}
+.report-row .badge{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,#101010)}
+.report-row>svg{width:16px;color:#bbb}
+.report-row[aria-expanded=true]{color:var(--accent)}
+.breakdown{padding:0 8px 0 12px;border-left:2px solid var(--accent,#716343);background:#121211;border-radius:0 14px 14px 0}
+.breakdown .row{font-size:13px}
+.breakdown .badge{display:none}
+@keyframes show-panel{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:365px){
+ .pick.category>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pick.category span{min-height:56px;font-size:11px}
+ .pick.method span{flex-direction:column;font-size:12px}
+ .when button{padding:0 3px;font-size:12px}
+ .when [data-calendar]{flex:2.6}
+ .pie-caption b,.pie-caption span{font-size:12px}
+ .monthly{padding:15px 12px 4px}
+ .monthly .pair{font-size:14px}
+ .report-row{gap:7px;font-size:13px}
+ .report-row .badge{width:35px;height:35px}
+}
+@media(prefers-reduced-motion:reduce){
+ dialog.movement[open],dialog.calendar[open]{animation:none}
+ .pick label,.when button,.cal-grid button,.expense-pie [data-slice]{transition:none}
+}

@@ -34,11 +34,17 @@ Actualizar el código local, ejecutar las pruebas, revisar el diff, crear un com
 
 No editar únicamente en Apps Script: recuperar primero cualquier cambio remoto para no perderlo. Mantener las pruebas alineadas con el código publicado. No incluir credenciales, capturas bancarias ni exportaciones de movimientos.
  
+## Registrar y revisar gastos
+
+- Escribí el monto sin puntos. Virum muestra los miles al escribir y guarda el importe en guaraníes enteros.
+- Tocá el medio de pago y la categoría. Elegí Hoy, Ayer o la fecha para abrir el calendario.
+- En Informes, tocá una porción del gráfico o una categoría para revisar sus compras. El gráfico agrupa los gastos del mes seleccionado y excluye los ingresos y los pagos de tarjeta.
+
 ## Desarrollo de Virum para Android
 
 La APK es independiente de Apps Script. Cuando se actualiza la app en `main`, GitHub Actions ejecuta las pruebas y publica la APK en [Releases](https://github.com/Rorro3224/app-gastos/releases). El enlace superior apunta a la última publicación. Las versiones nuevas aparecen en Releases y conservan su enlace individual. Usar datos ficticios durante las pruebas.
 
-Con Node 24, ejecutar npm ci, npm test y npm run build. Para probar la interfaz, instalar Chromium con npx playwright install chromium o indicar BROWSER_PATH y ejecutar node tests/ui.mjs. Para Android, en un entorno con JDK 21 y Android SDK, ejecutar npx cap add android, node mobile/android.mjs y después ./gradlew assembleDebug desde android. Reutilizar el proyecto con npx cap sync android.
+Con Node 24, ejecutar npm ci, npm test y npm run build. Para probar la interfaz, instalar Chromium con npx playwright install chromium o indicar BROWSER_PATH y ejecutar node tests/ui.mjs y node tests/transactions.mjs. Para Android, en un entorno con JDK 21 y Android SDK, ejecutar npx cap add android, node mobile/android.mjs y después ./gradlew assembleDebug desde android. Reutilizar el proyecto con npx cap sync android.
 
 SQLite guarda los movimientos en el espacio de la app. La vista web de desarrollo utiliza localStorage. Los datos de prueba empiezan vacíos. Virum se instala por separado de Bolsillo y no importa sus movimientos. Configurar saldos iniciales y fechas de tarjeta en Cuentas.
 
@@ -51,7 +57,7 @@ Las opciones de Paraguay son referencias editables de mobile/model.mjs. Revisarl
 
 ### Cuentas de Virum
 
-La APK con cuentas usa el identificador py.appgastos.virum.mobile para convivir con las versiones de prueba anteriores. Conservá la anterior si tiene datos. Las cuentas nuevas comienzan vacías. Al iniciar sesión, las cuentas existentes recuperan sus movimientos sincronizados. No se importan movimientos ni se publica la versión web de Apps Script.
+La APK con cuentas usa el identificador py.appgastos.virum.beta para convivir con las versiones de prueba anteriores. Conservá la anterior si tiene datos. Las cuentas nuevas comienzan vacías. Al iniciar sesión, las cuentas existentes recuperan sus movimientos sincronizados. No se importan movimientos ni se publica la versión web de Apps Script.
 
 Crear una cuenta con un usuario único y contraseña. La función virum-register valida el usuario, limita los intentos globales de la beta a 15 en 10 minutos y 100 diarios y registra un alias interno de dominio reservado .invalid en Supabase Auth. El registro permite configurar la recuperación al terminar la bienvenida. No se envían correos ni SMS. La clave administrativa queda solo en el entorno de la función. La clave publicable identifica la aplicación y no impide abusos. Antes de una distribución abierta, agregar protección contra registros automatizados, verificación de contactos, gestión de cuenta y una firma de distribución estable.
 

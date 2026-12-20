@@ -1,49 +1,82 @@
 import '@fontsource/manrope/latin-600.css'
 import '@fontsource/manrope/latin-800.css'
 import './style.css'
+import {format} from './amount.mjs'
+import {amountField,bindAmounts,values,entry,bindDate,report,pictures,today} from './transactions.js'
 import {welcome,brand} from './welcome.js'
-import {createIcons,House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLeft,ChevronRight,ArrowUpRight,ArrowDownLeft,Utensils,Bus,HeartPulse,ShoppingBag,Wallet,Coins,Ellipsis,Receipt,History,X,Check,Eye,EyeOff} from 'lucide'
-import {cats,methods,totals} from './model.mjs'
+import {createIcons,House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLeft,ChevronRight,ArrowUpRight,ArrowDownLeft,Utensils,Bus,HeartPulse,ShoppingBag,Wallet,Coins,Ellipsis,Receipt,History,X,Check,Eye,EyeOff,ChevronUp,ChevronDown,CalendarDays,Banknote,ChartPie} from 'lucide'
+import {cats,totals} from './model.mjs'
 import {init,read,save,cloud,sync,username} from './store.js'
 import {account} from './account.js'
 import {recovery} from './recovery.js'
-const icons={House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLeft,ChevronRight,ArrowUpRight,ArrowDownLeft,Utensils,Bus,HeartPulse,ShoppingBag,Wallet,Coins,Ellipsis,Receipt,History,X,Check,Eye,EyeOff}
+const icons={House,ChartNoAxesColumn,CreditCard,Plus,Settings2,ChevronLeft,ChevronRight,ArrowUpRight,ArrowDownLeft,Utensils,Bus,HeartPulse,ShoppingBag,Wallet,Coins,Ellipsis,Receipt,History,X,Check,Eye,EyeOff,ChevronUp,ChevronDown,CalendarDays,Banknote,ChartPie}
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),nav=$('nav')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
+const monthLabel=new Intl.DateTimeFormat('es-PY',{month:'long',year:'numeric'})
+let selectedCategory=null
 let month=today().slice(0,7),page=0,db={},user,hidden=false,busy=false,filter='',message
 const icon=name=>'<i data-lucide="'+name+'"></i>'
 const btn=(a,label,cls='')=>'<button type="button" class="'+cls+'" data-action="'+esc(a)+'">'+label+'</button>'
-const money=n=>hidden?'••••':'G. '+Math.round(n).toLocaleString('de-DE')
+const money=n=>hidden?'••••':'G. '+format(n)
 const date=d=>d?d.split('-').reverse().join('/'):'Sin definir'
-const pictures=['utensils','bus','receipt','heart-pulse','shopping-bag','wallet','coins','ellipsis']
 function toast(msg){clearTimeout(message);$('output').textContent=msg;message=setTimeout(()=>$('output').textContent='',4200)}
-const rows=()=>Object.entries(db).filter(([id,r])=>id!=='settings'&&!r.deleted).map(([id,r])=>({...r,id})).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created)
+// All committed changes and sync results replace db rather than mutating it.
+let cachedDb,cachedRows,summary,summaryMonth
+function rows(){
+ if(cachedDb!==db){
+  cachedRows=Object.entries(db).filter(([id,r])=>id!=='settings'&&!r.deleted).map(([id,r])=>({...r,id})).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created)
+  cachedDb=db
+  summary=null
+ }
+ return cachedRows
+}
 const settings=()=>db.settings||{}
-const stats=()=>totals(rows(),month,settings())
+function stats(){
+ const data=rows()
+ if(!summary||summaryMonth!==month){
+  summary=totals(data,month,settings())
+  summaryMonth=month
+ }
+ return summary
+}
 function list(rs){return rs.map(r=>btn('edit:'+r.id,'<span class="badge">'+icon(r.type==='Ingreso'?'arrow-down-left':r.type==='Pago TC'?'credit-card':pictures[cats.indexOf(r.category)]||'receipt')+'</span><span>'+esc(r.note||r.category||r.type)+'<small>'+date(r.date).slice(0,5)+' · '+esc(r.method)+'</small></span><b class="'+(r.type==='Ingreso'?'green':'')+'">'+(r.type==='Ingreso'?'+ ':'')+money(r.amount)+'</b>','row')).join('')||'<div class="empty">'+icon('receipt')+'<strong>Sin movimientos</strong>Usá el botón + para registrar una operación.</div>'}
 function section(label,extra=''){return '<h2>'+label+extra+'</h2>'}
 function render(){
  const t=stats(),s=settings(),budget=t.budget,ratio=budget?t.spent/budget:0
- const label=new Date(month+'-01T12:00').toLocaleDateString('es-PY',{month:'long',year:'numeric'})
- main.innerHTML='<header><strong>'+brand+'</strong>'+btn('hide',icon(hidden?'eye-off':'eye'),'round')+btn('settings',icon('settings-2'),'round')+'</header>'+
+ const label=monthLabel.format(new Date(month+'-01T12:00'))
+ let html='<header><strong>'+brand+'</strong>'+btn('hide',icon(hidden?'eye-off':'eye'),'round')+btn('settings',icon('settings-2'),'round')+'</header>'+
  (page===0&&s.name?'<div class="greeting">Hola, '+esc(s.name)+'</div>':'')+
  (page===3?'':'<div class="month">'+btn('prev',icon('chevron-left'))+label[0].toUpperCase()+label.slice(1)+btn('next',icon('chevron-right'))+'</div>')
  const hero='<article><small>Disponible del presupuesto</small><h1>'+money(t.remaining)+'</h1><div class="track"><i style="width:'+Math.min(100,ratio*100)+'%"></i></div><div class="spread">'+(budget?Math.round(ratio*100)+'% usado':'Sin presupuesto')+btn('budget','Ajustar presupuesto')+'</div><div class="pair"><div><small>'+icon('arrow-down-left')+' Ingresos</small>'+money(t.income)+'</div><div><small>'+icon('arrow-up-right')+' Gastos</small>'+money(t.spent)+'</div></div></article>'
- if(page===0)main.innerHTML+=hero+'<div class="quick">'+btn('Gasto',icon('arrow-up-right')+'Gasto')+btn('Ingreso',icon('arrow-down-left')+'Ingreso')+btn('Pago TC',icon('credit-card')+'Pago TC')+'</div>'+section('Últimos movimientos',btn('page1','Ver todos'))+list(t.list.slice(0,5))
- if(page===1)main.innerHTML+=section('Movimientos')+'<div class="filters">'+['','Gasto','Ingreso','Pago TC'].map(f=>btn('filter:'+f,f||'Todos',f===filter?'active':'')).join('')+'</div>'+list(t.list.filter(r=>!filter||r.type===filter))
- if(page===2)main.innerHTML+=hero+section('Gastos por categoría')+cats.map((c,i)=>{const n=t.list.filter(r=>r.category===c&&r.type==='Gasto').reduce((a,r)=>a+r.amount,0);return '<div class="row"><span class="badge">'+icon(pictures[i])+'</span><span>'+c+'<div class="track"><i style="width:'+(t.spent?n/t.spent*100:0)+'%"></i></div></span><b>'+money(n)+'</b></div>'}).join('')
- if(page===3)main.innerHTML+=section('Mis cuentas',btn('settings','Configurar'))+'<article><small>Tarjeta de crédito</small><h1>'+money(t.available)+'</h1>Línea disponible<div class="pair"><div><small>Deuda actual</small>'+money(t.debt)+'</div><div><small>Límite</small>'+money(s.limit||0)+'</div></div></article>'+[['Cierre',date(s.close)],['Vencimiento',date(s.due)],['Débito',money(t.debit)],['Efectivo',money(t.cash)]].map(([k,v])=>'<p class="spread">'+k+'<b>'+v+'</b></p>').join('')+btn('Pago TC','Registrar pago de tarjeta','primary')+section('Últimos pagos')+list(rows().filter(r=>r.type==='Pago TC').slice(0,4))
- main.innerHTML+='<footer>'+ (user==='local'?'Guardado en este dispositivo':syncStatus()+btn('sync','Sincronizar'))+'</footer>'
+ if(page===0)html+=hero+'<div class="quick">'+btn('Gasto',icon('arrow-up-right')+'Gasto')+btn('Ingreso',icon('arrow-down-left')+'Ingreso')+btn('Pago TC',icon('credit-card')+'Pago TC')+'</div>'+section('Últimos movimientos',btn('page1','Ver todos'))+list(t.list.slice(0,5))
+ if(page===1)html+=section('Movimientos')+'<div class="filters">'+['','Gasto','Ingreso','Pago TC'].map(f=>btn('filter:'+f,f||'Todos',f===filter?'active':'')).join('')+'</div>'+list(t.list.filter(r=>!filter||r.type===filter))
+ if(page===2)html+=report(t,money,selectedCategory,list)
+ if(page===3)html+=section('Mis cuentas',btn('settings','Configurar'))+'<article><small>Tarjeta de crédito</small><h1>'+money(t.available)+'</h1>Línea disponible<div class="pair"><div><small>Deuda actual</small>'+money(t.debt)+'</div><div><small>Límite</small>'+money(s.limit||0)+'</div></div></article>'+[['Cierre',date(s.close)],['Vencimiento',date(s.due)],['Débito',money(t.debit)],['Efectivo',money(t.cash)]].map(([k,v])=>'<p class="spread">'+k+'<b>'+v+'</b></p>').join('')+btn('Pago TC','Registrar pago de tarjeta','primary')+section('Últimos pagos')+list(rows().filter(r=>r.type==='Pago TC').slice(0,4))
+ html+='<footer>'+ (user==='local'?'Guardado en este dispositivo':syncStatus()+btn('sync','Sincronizar'))+'</footer>'
+ main.innerHTML=html
  nav.innerHTML=['Inicio','Historial','+','Informes','Cuentas'].map((n,i)=>btn(i===2?'Gasto':'page'+(i>2?i-1:i),icon(['house','history','plus','chart-no-axes-column','credit-card'][i])+(i===2?'':n),i===2?'fab':page===(i>2?i-1:i)?'active':'')).join('')
  for(const root of [main,nav])createIcons({icons,root})
 }
-const field=(name,title,value='',type='text')=>'<label>'+title+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+(type==='number'?'min="0" max="999999999999" step="1" inputmode="numeric"':'maxlength="100"')+'></label>'
-const select=(name,title,opts,v)=>'<label>'+title+'<select name="'+name+'">'+opts.map(o=>'<option '+(v===o?'selected':'')+'>'+o+'</option>').join('')+'</select></label>'
-function modal(title,body,fn,submit='Guardar'){
- dlg.innerHTML='<form>'+section(title,btn('close',icon('x')))+body+'<button class="primary">'+submit+'</button></form>'
- dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;try{await fn(Object.fromEntries(new FormData(e.target)))}catch(err){toast(err.message)}finally{busy=false}}
- dlg.append($('output'));dlg.showModal();createIcons({icons,root:dlg})
+const field=(name,title,value='',type='text')=>type==='number'?amountField(name,title,value):'<label>'+title+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" maxlength="100"></label>'
+function modal(title,body,fn,submit='Guardar',movement=false){
+ clearTimeout(message)
+ $('output').textContent=''
+ dlg.classList.toggle('movement',movement)
+ dlg.innerHTML='<form>'+section(title,btn('close',icon('x')))+body+'<button class="primary">'+(movement?icon('check'):'')+submit+'</button></form>'
+ const form=dlg.querySelector('form')
+ const saveButton=form.querySelector('.primary')
+ form.querySelector('[data-action=close]').setAttribute('aria-label','Cerrar')
+ bindAmounts(form)
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(busy)return
+  busy=saveButton.disabled=true
+  try{await fn(values(form))}
+  catch(err){toast(err.message)}
+  finally{busy=saveButton.disabled=false}
+ }
+ dlg.append($('output'));dlg.showModal();dlg.scrollTop=0;createIcons({icons,root:dlg})
+ return form
 }
 dlg.onclose=()=>document.body.append($('output'))
 let queue=Promise.resolve();function persist(data){queue=queue.catch(()=>{}).then(()=>save(data));return queue}
@@ -90,12 +123,20 @@ async function logout(){
 }
 function edit(type,id=crypto.randomUUID()){
  const r=db[id]||{}
- modal(r.type?'Editar · '+type:type,field('amount','Monto en guaraníes',r.amount,'number')+(type==='Gasto'?select('category','Categoría',cats,r.category):'')+select('method',type==='Pago TC'?'Pagué desde':'Medio',type==='Gasto'?methods:methods.slice(0,2),r.method||(type==='Gasto'?settings().preferred:undefined))+field('date','Fecha',r.date||today(),'date')+field('note','Descripción opcional',r.note)+(type==='Pago TC'?'<small>Registra un pago ya realizado. No mueve dinero en el banco.</small>':'')+(r.type?btn('remove:'+id,'Eliminar movimiento','danger'):''),v=>{
+ const form=modal(r.type?'Editar · '+type:type,entry(type,r,settings().preferred)+field('note','Descripción opcional',r.note)+(type==='Pago TC'?'<small>Registra un pago ya realizado. No mueve dinero en el banco.</small>':'')+(r.type?btn('remove:'+id,'Eliminar movimiento','danger'):''),v=>{
  if(!Number.isSafeInteger(+v.amount)||+v.amount<1||!v.date)throw Error('Ingresá un monto y una fecha válidos.')
  month=v.date.slice(0,7);return commit(id,{...v,type,amount:+v.amount,created:r.created||Date.now()})
- },'Guardar '+type.toLowerCase())
+ },'Guardar '+(type==='Pago TC'?'pago':type.toLowerCase()),true)
+ bindDate(form,r.date||today())
 }
 document.onclick=async e=>{
+ const slice=e.target.closest('[data-slice]')
+ if(slice&&!busy){
+  const index=Number(slice.dataset.slice)
+  selectedCategory=Number.isInteger(index)&&selectedCategory!==index?index:null
+  render()
+  return
+ }
  const a=e.target.closest('button')?.dataset.action;if(!a||busy)return
  const [action,id]=a.split(':'),s=settings()
  if(action==='close')return dlg.close()
@@ -119,6 +160,7 @@ document.onclick=async e=>{
  if(a==='retry')return openDashboard()
  if(a==='restart')return location.reload()
  if(a==='hide')hidden=!hidden
+ if(a==='prev'||a==='next'||a.startsWith('page'))selectedCategory=null
  if(a.startsWith('page')){page=+a.slice(-1);filter='';window.scrollTo(0,0)}
  if(action==='filter')filter=id
  if(a==='prev'||a==='next'){const [y,m]=month.split('-').map(Number);month=new Date(Date.UTC(y,m-1+(a==='next'?1:-1),1)).toISOString().slice(0,7)}
