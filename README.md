@@ -21,13 +21,26 @@ Desde el celular, iniciá sesión en GitHub con una cuenta que tenga acceso a es
 
 Aplicación privada de Google Apps Script para registrar compras desde el celular, mantener Google Sheets y sincronizar MANEJO_GASTOS.xlsm.
 
+### Copia automática de gastos de Virum
+
+El activador de Google ejecuta `sincronizarVirum` cada cinco minutos. Los gastos llegan después de que el celular los sincroniza con Supabase. La copia es unidireccional y solo agrega compras de la cuenta vinculada. Los ingresos, pagos de tarjeta, registros migrados con prefijo `mg-` y gastos eliminados antes de la consulta quedan fuera. Una vez copiada una compra, sus cambios posteriores en Virum no modifican el Excel. Registrá cada compra en un solo lugar.
+
+La columna G de Gastos guarda el identificador de Virum junto con la compra. Conservá esa columna. Dos compras del mismo importe y fecha pueden tener identificadores distintos. El bloqueo protege las escrituras del registro web y del activador. Si Drive falla después de escribir en Sheets, la próxima ejecución reintenta la exportación. Si el Excel cambió por fuera, revisá ambas copias antes de continuar. La plantilla admite movimientos hasta la fila 1000.
+
+#### Configuración privada de un nuevo despliegue
+
+1. Conservá `src/Code.gs` y agregá `src/Virum.gs` al mismo proyecto vinculado. Verificá los permisos de edición del proyecto y de la hoja. Los editores del script pueden acceder a sus propiedades.
+2. Ejecutá `sincronizarVirum` una vez. La clave se guarda en las propiedades del script y el registro muestra solo su huella SHA-256. Para renovar la clave, pausá el activador y regenerá únicamente `virumReader`. Conservá las marcas de sincronización.
+3. Al desplegar `supabase/functions/virum-excel/index.ts`, sustituí en memoria `__OWNER_UUID__` por el UUID verificado de la cuenta y `__READER_SHA256__` por la huella. La plantilla sin configurar rechaza todas las solicitudes. La función autentica la lectura internamente y fija el propietario en el servidor. Nunca subas valores privados al repositorio.
+4. Probá la función desde Google y verificá el resultado. En Activadores, creá una única ejecución para `sincronizarVirum` sobre Encabezado, basada en el tiempo, cada cinco minutos. Revisá Ejecuciones para diagnosticar fallos. Para desconectar, quitá el activador y deshabilitá la función en Supabase.
+
 ## Código y pruebas
 
 - `src/Code.gs`: versión 9 publicada el 12/12/2026, completa (servidor e interfaz).
 - `tests/`: pruebas aisladas de recuperación de compras, referencias únicas y agrupación mensual. No escriben en las planillas.
-- Ejecutar `node tests/test.mjs`.
+- Ejecutar `npm test` con Node 24. La prueba `tests/virum-excel.mjs` simula Supabase, Google Sheets y Drive en memoria.
 
-Incluye modo oscuro, presupuesto, tarjeta de crédito, pagos y pestañas por mes. Los movimientos reales se almacenan en Drive, no en GitHub. Los identificadores de archivos y la cuenta autorizada están en la configuración inicial del script; el repositorio debe permanecer privado.
+Incluye modo oscuro, presupuesto, tarjeta de crédito, pagos y pestañas por mes. Los movimientos reales se almacenan en Supabase y Drive, fuera de GitHub. Los identificadores de archivos y la cuenta autorizada están en la configuración inicial del script. El repositorio debe permanecer privado.
 
 ## Flujo de cambios
 

@@ -5,3 +5,7 @@ verify_jwt = false
 [functions.virum-recovery]
 # Reset requires the backup credential. Read/save validate the user's session inside the handler.
 verify_jwt = false
+
+[functions.virum-excel]
+# The private Google timer authenticates with its own read-only credential.
+verify_jwt = false

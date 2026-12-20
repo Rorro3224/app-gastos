@@ -1,4 +1,5 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+import './virum-excel.mjs';
 const read=n=>fs.readFileSync(new URL(n,import.meta.url),'utf8');
 const backend=read('backend.js');
 function fixture(){
