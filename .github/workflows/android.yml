@@ -1,5 +1,14 @@
 name: APK de prueba
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'index.html'
+      - 'capacitor.config.json'
+      - 'package*.json'
+      - 'vite.config.*'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -34,3 +43,34 @@ jobs:
           name: Virum-Android
           path: Virum.apk
           if-no-files-found: error
+  publish:
+    needs: android
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: virum-android-releases
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Virum-Android
+      - name: Publicar APK de prueba en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="android-$GITHUB_RUN_NUMBER"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "La prueba ya se publicó. Se conserva la APK original."
+            exit 0
+          fi
+          latest=true
+          previous=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [[ "$previous" =~ ^android-([0-9]+)$ ]] && (( BASH_REMATCH[1] > GITHUB_RUN_NUMBER )); then
+            latest=false
+          fi
+          test -s Virum.apk
+          gh release create "$tag" Virum.apk --target "$GITHUB_SHA" --latest="$latest" \
+            --title "Virum · Prueba $GITHUB_RUN_NUMBER" \
+            --notes "Descargá [Virum.apk](https://github.com/$GH_REPO/releases/download/$tag/Virum.apk) para Android. Conservá la versión anterior si tenés datos sin sincronizar."

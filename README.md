@@ -1,4 +1,22 @@
-# App Gastos
+# Virum para Android
+
+**[Descargar la última APK de prueba](https://github.com/Rorro3224/app-gastos/releases/latest/download/Virum.apk)** · [Ver todas las versiones](https://github.com/Rorro3224/app-gastos/releases)
+
+Desde el celular, iniciá sesión en GitHub con una cuenta que tenga acceso a este repositorio privado. Tocá el enlace y abrí la APK desde Descargas. Si GitHub muestra un error 404, comprobá que hayas iniciado sesión en ese mismo navegador.
+
+### Historial de descargas
+
+| Prueba | Qué incluye | Descargar |
+| --- | --- | --- |
+| 5 · Virum | Corrección del inicio de sesión y recuperación de contraseña | [APK 5](https://github.com/Rorro3224/app-gastos/releases/download/android-5/Virum.apk) |
+| 4 · Virum | Primeras cuentas en Supabase. Puede fallar al iniciar sesión | [APK 4](https://github.com/Rorro3224/app-gastos/releases/download/android-4/Virum.apk) |
+| 3 · Virum | Bienvenida, sueldo y presupuesto local | [APK 3](https://github.com/Rorro3224/app-gastos/releases/download/android-3/Virum.apk) |
+| 2 · Bolsillo | Interfaz e ícono renovados | [APK 2](https://github.com/Rorro3224/app-gastos/releases/download/android-2/Bolsillo.apk) |
+| 1 · Bolsillo | Primera versión con registro local | [APK 1](https://github.com/Rorro3224/app-gastos/releases/download/android-1/Bolsillo.apk) |
+
+**Conservá la instalación anterior si tenés datos sin sincronizar.** Las versiones de prueba pueden usar firmas distintas y algunas se instalan por separado. Desinstalar borra la información local.
+
+## Registro web de gastos
 
 Aplicación privada de Google Apps Script para registrar compras desde el celular, mantener Google Sheets y sincronizar MANEJO_GASTOS.xlsm.
 
@@ -16,9 +34,9 @@ Actualizar el código local, ejecutar las pruebas, revisar el diff, crear un com
 
 No editar únicamente en Apps Script: recuperar primero cualquier cambio remoto para no perderlo. Mantener las pruebas alineadas con el código publicado. No incluir credenciales, capturas bancarias ni exportaciones de movimientos.
  
-## Virum para Android
+## Desarrollo de Virum para Android
 
-La APK de prueba es independiente de Apps Script. En GitHub Actions, abrir la ejecución correcta de APK de prueba y descargar Virum-Android. Extraer el ZIP e instalar Virum.apk. La firma es temporal de depuración y puede cambiar entre compilaciones. Usar datos ficticios durante las pruebas. Desinstalar elimina la base local.
+La APK es independiente de Apps Script. Cuando se actualiza la app en `main`, GitHub Actions ejecuta las pruebas y publica la APK en [Releases](https://github.com/Rorro3224/app-gastos/releases). El enlace superior apunta a la última publicación. Las versiones nuevas aparecen en Releases y conservan su enlace individual. Usar datos ficticios durante las pruebas.
 
 Con Node 24, ejecutar npm ci, npm test y npm run build. Para probar la interfaz, instalar Chromium con npx playwright install chromium o indicar BROWSER_PATH y ejecutar node tests/ui.mjs. Para Android, en un entorno con JDK 21 y Android SDK, ejecutar npx cap add android, node mobile/android.mjs y después ./gradlew assembleDebug desde android. Reutilizar el proyecto con npx cap sync android.
 
