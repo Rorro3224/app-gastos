@@ -1,7 +1,10 @@
 # VIRUM para Android
 
 
-https://github.com/user-attachments/assets/0efc7533-b721-4600-9b4a-aff1561a623b
+
+https://github.com/user-attachments/assets/bed32030-78d0-4d6c-9561-08c5a1c6073b
+
+
 
 
 **[Descargar la última APK de prueba](https://github.com/Rorro3224/app-gastos/releases/latest/download/Virum.apk)** · [Ver todas las versiones](https://github.com/Rorro3224/app-gastos/releases)
