@@ -1,5 +1,8 @@
-<img width="236" height="121" alt="Captura de pantalla 2026-12-05 101936" src="https://github.com/user-attachments/assets/f7979ff5-41fe-4104-8f54-cc2cb1e50860" />
 # VIRUM para Android
+
+
+https://github.com/user-attachments/assets/0efc7533-b721-4600-9b4a-aff1561a623b
+
 
 **[Descargar la última APK de prueba](https://github.com/Rorro3224/app-gastos/releases/latest/download/Virum.apk)** · [Ver todas las versiones](https://github.com/Rorro3224/app-gastos/releases)
 
